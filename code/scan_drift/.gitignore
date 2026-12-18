@@ -1,0 +1,7 @@
+/single_image_smooth256/
+__pycache__/
+*.asv
+.DS_Store
+matlab_inputs_row*.mat
+*.h5
+*.hdf5
