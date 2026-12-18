@@ -1,5 +1,5 @@
 % run_mr_fista_comparison.m - Main Driver Script for MR-FISTA Tomography
-clear; clc; close all;
+clearvars
 echo off
 
 %% 1. Problem Setup
@@ -77,10 +77,13 @@ tic;
 [x_recon_mrfista, history_mrfista] = mrfista_solver(obj_f_fine, obj_g_fine, grad_f_fine, prox_op_fine, ...
                                                     x0, params, level_no, x_star, v0);
 MRFISTA_time = toc;
+if isequal(x_recon_mrfista,x0)
+    warning('tomo:UnchangedMRFISTA','MR-FISTA returned the initial image. Check the coarse step diagnostics.')
+end
 fprintf('MR-FISTA reconstruction complete in %.2f s.\n', MRFISTA_time);
 
 %% 6. Run FISTA Solver for Comparison
-max_iters = params.T * params.fista_factor; % Equivalent work
+max_iters = params.T; % Match the fine-level iteration cap.
 fprintf('Starting FISTA solver...\n');
 tic;
 [x_recon_fista, history_fista] = fista_solver_instrumented(obj_f_fine, obj_g_fine, grad_f_fine, @prox_g, x0, Lf_level{1}, ...
@@ -90,10 +93,9 @@ fprintf('FISTA reconstruction complete in %.2f s.\n', Fista_time);
 
 %% 7. Run AGM Solver for Comparison
 fprintf('Starting AGM solver...\n');
-max_iters_agm = params.T * params.fista_factor;
 tic;
 [x_recon_agm, history_agm] = agm_solver(obj_f_fine, obj_g_fine, grad_f_fine, @prox_g, ...
-                                        Lf_level{1}, s, x0, params, x_star, max_iters_agm);
+                                        Lf_level{1}, s, x0, params, x_star);
 AGM_time = toc;
 fprintf('AGM reconstruction complete in %.2f s.\n', AGM_time);
 
@@ -124,11 +126,9 @@ semilogy(history_fista.iter, history_fista.obj_val, 'b-o', 'DisplayName', 'FISTA
 semilogy(history_agm.iter, history_agm.obj_val, 'g-d', 'DisplayName', 'AGM', 'MarkerSize', 4, 'LineWidth', 1);
 semilogy(history_mrfista.cumulative_work, history_mrfista.obj_val, 'r-s', 'LineWidth', 2, 'DisplayName', 'MR-FISTA');
 hold off; grid on; title('Objective Function Convergence'); xlabel('Equivalent Fine-Level Work'); ylabel('Objective Value (log scale)'); legend;
-ylim([min(history_mrfista.obj_val)*0.9, history_fista.obj_val(1)*1.1]);
 
 subplot(1, 2, 2);
 semilogy(history_fista.iter, history_fista.gt_error, 'b-o', 'DisplayName', 'FISTA', 'MarkerSize', 4, 'LineWidth', 1); hold on;
 semilogy(history_agm.iter, history_agm.gt_error, 'g-d', 'DisplayName', 'AGM', 'MarkerSize', 4, 'LineWidth', 1);
 semilogy(history_mrfista.cumulative_work, history_mrfista.gt_error, 'r-s', 'LineWidth', 2, 'DisplayName', 'MR-FISTA');
 hold off; grid on; title('Ground Truth Error vs. Work'); xlabel('Equivalent Fine-Level Work'); ylabel('||x_k - x*||_2 (log scale)'); legend;
-ylim([min(history_mrfista.gt_error)*0.9, history_fista.gt_error(1)*1.1]);
