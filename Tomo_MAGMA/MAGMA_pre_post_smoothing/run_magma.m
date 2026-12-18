@@ -1,6 +1,6 @@
 % run_magma.m - Main Driver Script for MAGMA Tomography Reconstruction
 
-clear; clc; close all;
+clearvars -except magmaViews
 
 echo off
 
@@ -13,7 +13,14 @@ WGT = createObject(sampleName, WSz);
 
 WGT = WGT/max(WGT(:)); assert(all(WGT(:)>=0), 'Groundtruth object should be nonnegative');% Object without noise. always assume WGT0 is normailzed with maximum 1.
 
-NTheta = 25;  % 30/45/60/90 sample angle #. Use odd NOT even, for display purpose of sinagram of Phantom. As even NTheta will include theta of 90 degree where sinagram will be very bright as Phantom sample has verical bright line on left and right boundary.
+% The original smoothing study used 25 views on master and 50 on main.
+% The launcher can specify the view count without editing this script.
+NTheta = 25;
+if exist('magmaViews','var') && ~isempty(magmaViews)
+    validateattributes(magmaViews,{'numeric'},{'scalar','integer','positive','finite'});
+    NTheta = magmaViews;
+end
+clear magmaViews
 NTau = ceil(sqrt(sum(WSz.^2))); NTau = NTau + rem(NTau-Ny,2); % number of discrete beam, enough to cover object diagonal, plus tolarence with maxDrift, also use + rem(NTau-Ny,2) to make NTau the same odd/even as Ny just for perfection, so that for theta=0, we have sum(WGT, 2)' and  S(1, (1:Ny)+(NTau-Ny)/2) are the same with a scale factor
 SSz = [NTheta, NTau];
 
